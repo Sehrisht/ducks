@@ -6,4 +6,57 @@ execute:
   echo: false
 ---
 
+```{r}
+#| message: false
 
+
+library(tidyverse)
+library(sf)
+```
+
+## Mallards Dataset
+```{r}
+mallards <- read.csv("data/mallards.csv")
+head(mallards, 10)
+```
+
+```{r}
+fixes_per_duck <- table(mallards$duck_id)
+sort(fixes_per_duck, decreasing = TRUE)
+```
+
+## Summarizing the Mallard geographic range by minimum, maximum, latitude, and longitude
+```{r}
+read_csv("data/mallards.csv", show_col_types = FALSE) |>
+  summarise(
+    lat_min  = min(lat, na.rm = TRUE),
+    lat_max  = max(lat, na.rm = TRUE),
+    long_min = min(long, na.rm = TRUE),
+    long_max = max(long, na.rm = TRUE)
+  )
+```
+
+```{r}
+mallards <- read_csv("data/mallards.csv",
+                     show_col_types = FALSE) |>
+  mutate(
+    timestamp = ymd_hms(timestamp),
+    month     = month(timestamp, label = TRUE, abbr = TRUE),
+    month_num = month(timestamp),
+    year      = year(timestamp),
+    season    = case_when(
+      month_num %in% c(3, 4, 5)   ~ "Spring",
+      month_num %in% c(6, 7, 8)   ~ "Summer",
+      month_num %in% c(9, 10, 11) ~ "Autumn",
+      TRUE                         ~ "Winter"
+    ),
+    season = factor(season, levels = c("Spring", "Summer", "Autumn", "Winter"))
+  )
+mallards
+```
+
+```{r}
+#| cache: true
+
+mallards <- readRDS("data/mallards.rds")
+```
