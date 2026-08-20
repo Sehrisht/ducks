@@ -1,0 +1,53 @@
+---
+title: "Mallard Duck Movement"
+author: "Shrish Tariq"
+format: html
+execute: 
+  echo: false
+---
+
+```{r}
+library(tidyverse)
+```
+
+```{r}
+#| cache: true
+
+mallards <- readRDS("data/mallards.rds")
+mallards |> count(month)
+```
+
+```{r}
+summary(mallards$speed)
+
+```
+
+## The median speed is 0.22 m/s — most fixes catch a duck that is barely moving, resting or feeding at the water’s edge. The maximum is physically impossible for a Mallard (real flight speeds top out around 25–30 m/s) and is almost certainly a GPS positioning error — a common artifact in collar data when satellite geometry is poor or the collar briefly loses signal. These outliers should always be filtered before speed-based analysis.
+
+```{r}
+mallards |>
+  filter(speed <= 30) |>
+  summarise(mean_speed = mean(speed, na.rm = TRUE),
+            .by = c(season, month, month_num)) |>
+  arrange(month_num)
+```
+
+```{r}
+library(ggridges)
+
+mallards |>
+  filter(speed <= 30) |>
+  mutate(month = fct_reorder(month, month_num)) |>
+  ggplot(aes(x = speed, y = month, fill = after_stat(x))) +
+  geom_density_ridges_gradient(scale = 3, rel_min_height = 0.01) +
+  scale_fill_viridis_c(option = "turbo") +
+  labs(
+    title    = "Most ducks are barely moving — but autumn has the most active fliers",
+    subtitle = "Distribution of GPS-recorded ground speeds by month (speed ≤ 30 m/s)",
+    x        = "Ground speed (m/s)",
+    y        = NULL,
+    fill     = "Speed",
+    caption  = "Source: Korner, Sauter, Fiedler & Jenni (2016) via Movebank (CC BY)"
+  ) +
+  theme_minimal()
+```
